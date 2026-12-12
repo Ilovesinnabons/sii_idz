@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Вход</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/login">
+    <label>Логин <input name="username" value="{{ username or '' }}" required autocomplete="username"></label>
+    <label>Пароль <input name="password" type="password" required autocomplete="current-password"></label>
+    <button class="primary">Войти</button>
+  </form>
+  <p class="muted">Нет учётной записи? <a href="/register">Зарегистрироваться</a></p>
+</section>
+{% endblock %}

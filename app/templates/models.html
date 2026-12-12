@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Сравнение моделей{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Сравнение моделей</h1>
+  <p class="muted">Результаты эксперимента на тестовой выборке набора DEAM
+    {% if info %}({{ info.test_songs }} композиций, {{ '{:,}'.format(info.test_windows).replace(',', ' ') }} прогнозов){% endif %}.
+    Модели прогнозируют валентность и возбуждение на 5 с вперёд по разметке за последние 5 с;
+    модели «с признаками» используют также акустические признаки музыки. Рекуррентные сети — ансамбли из пяти сетей.</p>
+  {% if rows %}
+  <table class="models-table">
+    <tr><th>Модель</th><th>Параметров</th><th>RMSE</th><th>Выигрыш на 5 с</th><th>Корр. изменений: вал.</th><th>Корр. изменений: возб.</th><th>На сайте</th></tr>
+    {% for r in rows %}
+    <tr class="{% if r.rmse == best %}best{% endif %}">
+      <td>{{ r.name }}{% if r.rmse == best %} — <b>лучшая</b>{% endif %}</td>
+      <td>{{ '{:,}'.format(r.params).replace(',', ' ') if r.params else '—' }}</td>
+      <td>{{ r.rmse|num }}</td>
+      <td>{{ (r.skill * 100)|num(1) }} %</td>
+      <td>{{ r.cv|num(2) if r.key != 'naive' else '—' }}</td>
+      <td>{{ r.ca|num(2) if r.key != 'naive' else '—' }}</td>
+      <td>{{ 'да' if r.key else '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="muted small">RMSE — среднеквадратичная ошибка прогноза; выигрыш — снижение ошибки на горизонте 5 с относительно
+    наивного прогноза «будет как сейчас»; корреляция изменений — насколько модель угадывает направление и величину
+    изменения эмоции за 5 с. Модели с отметкой «да» можно выбрать при анализе своей композиции.</p>
+  {% else %}
+  <p class="muted">Файлы с результатами эксперимента не найдены в папке модели.</p>
+  {% endif %}
+</section>
+{% endblock %}

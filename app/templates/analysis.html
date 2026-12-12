@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ a.title }}</h1>
+  <p class="muted">Файл: {{ a.audio_name }} · длительность {{ r.duration|num(1) }} с ·
+    разметка: {{ a.points }} отсчётов ({{ r.time[0]|sec }}–{{ r.time[-1]|sec }} с) ·
+    {{ a.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+
+  {% if r.windows %}
+  <h2>Сравнение моделей на этой композиции</h2>
+  <p class="muted small">Каждая модель в каждой точке прогнозирует значения на 5 с вперёд; прогноз сравнивается
+    с разметкой ({{ r.windows }} прогнозов). Выигрыш — снижение ошибки на 5 с относительно наивного прогноза
+    «будет как сейчас».</p>
+  <table class="models-table">
+    <tr><th></th><th>Модель</th><th>RMSE</th><th>Выигрыш на 5 с</th></tr>
+    {% for key, e in rows %}
+    <tr class="{% if e.metrics and e.metrics.rmse == best %}best{% endif %}">
+      <td><span class="swatch" style="background: {{ colors[key] }}"></span></td>
+      <td>{{ e.label }}{% if e.metrics and e.metrics.rmse == best %} — <b>лучшая здесь</b>{% endif %}</td>
+      <td>{{ e.metrics.rmse|num if e.metrics else '—' }}</td>
+      <td>{{ (e.metrics.skill_5s * 100)|num(1) ~ ' %' if e.metrics and e.metrics.skill_5s is not none else '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">Разметка короче 10 с, поэтому сравнить прогнозы с ней нельзя.</p>
+  {% endif %}
+
+  <h2>График</h2>
+  <form method="get" class="show">
+    <span class="muted">Показать на графике:</span>
+    {% for key, e in rows %}
+    <label class="check"><input type="checkbox" name="show" value="{{ key }}" {% if key in keys %}checked{% endif %}>
+      <span class="swatch" style="background: {{ colors[key] }}"></span>{{ e.label }}</label>
+    {% endfor %}
+    <button class="secondary">Обновить</button>
+  </form>
+  <img class="plot" src="/analysis/{{ a.id }}/plot.png?{{ query }}" alt="График разметки и прогнозов выбранных моделей">
+  <p class="muted small">Прогноз, который просто повторяет разметку со сдвигом на 5 с, — это наивный прогноз
+    (серая штриховая линия). Модель полезна там, где её линия отклоняется от него в сторону разметки.</p>
+
+  {% if r.future_time %}
+  <h2>Прогноз за пределами разметки</h2>
+  <table>
+    <tr><th>Модель</th><th>Ось</th>{% for t in r.future_time %}<th>{{ t|sec }} с</th>{% endfor %}</tr>
+    {% for key in keys %}{% set e = r.models[key] %}{% if e.final %}
+    <tr><td rowspan="2"><span class="swatch" style="background: {{ colors[key] }}"></span>{{ e.label }}</td>
+      <td>вал.</td>{% for v in e.final.valence %}<td>{{ v|num(2) }}</td>{% endfor %}</tr>
+    <tr><td>возб.</td>{% for v in e.final.arousal %}<td>{{ v|num(2) }}</td>{% endfor %}</tr>
+    {% endif %}{% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">Аудиозапись не длиннее разметки на 5 с, поэтому прогноз за её пределами не строился.</p>
+  {% endif %}
+
+  <form method="post" action="/analysis/{{ a.id }}/delete" class="danger-zone">
+    <button class="danger">Удалить анализ</button>
+  </form>
+</section>
+{% endblock %}
